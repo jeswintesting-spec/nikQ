@@ -1,0 +1,4 @@
+node_modules/
+queue-db.json
+.env
+.DS_Store

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nikQ - Live Queue Status Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --color-bg: #0b0f19;
+      --color-surface: #151d30;
+      --color-surface-hover: #1e2942;
+      --color-primary: #7c3aed;
+      --color-primary-glow: rgba(124, 58, 237, 0.4);
+      --color-success: #10b981;
+      --color-success-glow: rgba(16, 185, 129, 0.25);
+      --color-text: #f3f4f6;
+      --color-text-muted: #9ca3af;
+      --color-border: rgba(255, 255, 255, 0.08);
+      --color-card-idle: #1c253d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--color-bg);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(124, 58, 237, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+      color: var(--color-text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin-top: 40px;
+      margin-bottom: 40px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 24px;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, var(--color-primary) 0%, #4c1d95 100%);
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 800;
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      box-shadow: 0 0 20px var(--color-primary-glow);
+    }
+
+    .logo-text {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(to right, #ffffff, #d8b4fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-pill {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--color-success);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--color-success);
+      box-shadow: 0 0 8px var(--color-success);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.5; }
+      50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 12px var(--color-success); }
+      100% { transform: scale(0.95); opacity: 0.5; }
+    }
+
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      width: 100%;
+    }
+
+    .setup-view {
+      text-align: center;
+    }
+
+    .setup-icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(to right, #ffffff, #f3f4f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--color-text-muted);
+      margin-bottom: 32px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .input-code {
+      width: 100%;
+      max-width: 280px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--color-border);
+      border-radius: 16px;
+      padding: 16px;
+      font-family: inherit;
+      font-size: 1.5rem;
+      font-weight: 800;
+      text-align: center;
+      color: #fff;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .input-code:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 15px var(--color-primary-glow);
+    }
+
+    .btn {
+      width: 100%;
+      max-width: 280px;
+      background: linear-gradient(135deg, var(--color-primary) 0%, #6d28d9 100%);
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 16px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px var(--color-primary-glow);
+      transition: all 0.3s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(124, 58, 237, 0.6);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .board-view {
+      display: none;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--color-border);
+      padding-bottom: 16px;
+    }
+
+    .board-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .btn-exit {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--color-border);
+      color: var(--color-text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-exit:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .grid-counters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .counter-card {
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      min-height: 128px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid var(--color-border);
+      transition: all 0.3s;
+    }
+
+    .counter-card.active {
+      background: rgba(16, 185, 129, 0.03);
+      border-color: rgba(16, 185, 129, 0.2);
+      box-shadow: 0 0 20px var(--color-success-glow);
+    }
+
+    .counter-card.idle {
+      background: var(--color-card-idle);
+    }
+
+    .card-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--color-text-muted);
+      margin-bottom: 8px;
+    }
+
+    .card-val {
+      font-size: 2.2rem;
+      font-weight: 800;
+    }
+
+    .counter-card.active .card-val {
+      color: var(--color-success);
+      text-shadow: 0 0 15px var(--color-success);
+    }
+
+    .counter-card.idle .card-val {
+      color: var(--color-text-muted);
+    }
+
+    .history-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-row {
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px solid var(--color-border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+    }
+
+    .history-token {
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .history-counter {
+      color: var(--color-text-muted);
+    }
+
+    .empty-state {
+      color: var(--color-text-muted);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo-container">
+      <div class="logo-badge">Q</div>
+      <div class="logo-text">nikQ</div>
+    </div>
+    <div id="live-indicator" class="status-pill" style="display: none;">
+      <div class="status-dot"></div>
+      Live Sync
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      
+      <!-- SETUP CODE VIEW -->
+      <div id="view-setup" class="setup-view">
+        <div class="setup-icon">🔍</div>
+        <h1 class="title">Live Queue Status</h1>
+        <p class="subtitle">Enter the 8-character Lookup Code displayed on the counter operator screen to view live token numbers.</p>
+        
+        <form id="lookup-form" class="form-group" onsubmit="handleLookupSubmit(event)">
+          <input 
+            type="text" 
+            id="lookup-code" 
+            class="input-code" 
+            placeholder="CODE" 
+            maxlength="8" 
+            required 
+            autocomplete="off"
+          >
+          <button type="submit" class="btn">View Live Status</button>
+        </form>
+      </div>
+
+      <!-- LIVE BOARD VIEW -->
+      <div id="view-board" class="board-view">
+        <div class="board-header">
+          <h2 id="board-title" class="board-title">Queue Status</h2>
+          <button class="btn-exit" onclick="exitBoard()">Change Code</button>
+        </div>
+
+        <div id="counters-grid" class="grid-counters">
+          <!-- Counter Cards will be generated here -->
+        </div>
+
+        <!-- ETA Predictor -->
+        <div style="background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(124, 58, 237, 0.3); border-radius: 16px; padding: 24px; margin-bottom: 32px; text-align: center;">
+          <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Predict Your Wait Time <span style="font-size: 0.8rem; background: var(--color-primary); color: white; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">AI / ML</span></h3>
+          <p style="font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 16px;">Type your token number to calculate the estimated time you will be called.</p>
+          <form onsubmit="handleLookupETA(event)" style="display: flex; gap: 8px; justify-content: center;">
+            <input type="number" id="lookup-eta-input" placeholder="Token #" min="1" required style="width: 120px; background: rgba(0,0,0,0.2); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px; color: #fff; text-align: center; font-family: inherit; font-weight: 600;">
+            <button type="submit" class="btn" style="max-width: 120px; padding: 10px; border-radius: 8px; font-size: 0.95rem;">Calculate</button>
+          </form>
+          <div id="lookup-eta-result" style="margin-top: 16px; font-weight: 700; color: var(--color-success); font-size: 1.1rem;"></div>
+        </div>
+
+        <div>
+          <h3 class="history-title">Recent Announcements</h3>
+          <div id="history-list" class="history-list">
+            <!-- History Rows will be generated here -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let lookupCode = '';
+    let pollInterval = null;
+    let currentStateData = null;
+
+    function handleLookupSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('lookup-code');
+      if (input && input.value) {
+        const code = input.value.trim().toLowerCase();
+        
+        // Connect to API to check if valid
+        document.getElementById('board-title').textContent = 'Connecting...';
+        document.getElementById('view-setup').style.display = 'none';
+        document.getElementById('view-board').style.display = 'block';
+
+        fetchState(code, (err, stateData) => {
+          if (err) {
+            alert('Lookup failed: Code not found or sync server offline. Please make sure the code matches the Lookup Code shown on the Operator Panel.');
+            exitBoard();
+          } else {
+            lookupCode = code;
+            document.getElementById('board-title').textContent = `Queue Status for ${code.toUpperCase()}`;
+            document.getElementById('live-indicator').style.display = 'flex';
+            
+            renderBoard(stateData);
+            
+            // Start polling every 3 seconds
+            if (pollInterval) clearInterval(pollInterval);
+            pollInterval = setInterval(() => {
+              fetchState(lookupCode, (err, updatedState) => {
+                if (!err) {
+                  renderBoard(updatedState);
+                }
+              });
+            }, 3000);
+          }
+        });
+      }
+    }
+
+    function fetchState(code, callback) {
+      fetch(`https://keyvalue.immanuel.co/api/KeyVal/GetValue/${code}/state`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data || data === '""' || data === '') throw new Error('Empty state');
+          
+          const encoded = typeof data === 'string' ? data.replace(/^"|"$/g, '') : String(data);
+          if (!encoded) throw new Error('Empty state');
+
+          // Hex decode: convert pairs of hex chars back to characters
+          const raw = encoded.match(/.{1,2}/g).map(b => String.fromCharCode(parseInt(b, 16))).join('');
+
+          // Parse: "Name~token~status-...SPLITtoken1xCounterName-...SPLITlastTokenxavgWaitMs"
+          const splitParts = raw.split('SPLIT');
+          const countersPart = splitParts[0] || '';
+          const historyPart = splitParts[1] || '';
+          const extraPart = splitParts[2] || '';
+
+          let lastTokenNumber = 0;
+          let avgWaitMs = 0;
+          if (extraPart) {
+            const xIdx = extraPart.indexOf('x');
+            if (xIdx >= 0) {
+              lastTokenNumber = Number(extraPart.substring(0, xIdx));
+              avgWaitMs = Number(extraPart.substring(xIdx + 1));
+            }
+          }
+
+          const counters = countersPart.split('-').filter(Boolean).map(entry => {
+            const parts = entry.split('~');
+            return {
+              name: parts[0] || '',
+              currentToken: parts[1] ? Number(parts[1]) : null,
+              status: parts[2] || 'idle'
+            };
+          });
+
+          const history = historyPart.split('-').filter(Boolean).map(entry => {
+            const xIdx = entry.indexOf('x');
+            return {
+              token: Number(entry.substring(0, xIdx)),
+              counterName: entry.substring(xIdx + 1).replace(/_/g, ' ')
+            };
+          });
+
+          callback(null, { counters, history, lastTokenNumber, avgWaitMs });
+        })
+        .catch(err => {
+          callback(err);
+        });
+    }
+
+    function renderBoard(stateData) {
+      currentStateData = stateData;
+      // Render counters
+      const grid = document.getElementById('counters-grid');
+      grid.innerHTML = '';
+      
+      if (!stateData.counters || stateData.counters.length === 0) {
+        grid.innerHTML = `<p class="empty-state" style="grid-column: 1/-1">No active counters.</p>`;
+      } else {
+        stateData.counters.forEach(c => {
+          const isServing = c.status === 'serving' && c.currentToken !== null;
+          const card = document.createElement('div');
+          card.className = `counter-card ${isServing ? 'active' : 'idle'}`;
+          
+          card.innerHTML = `
+            <div class="card-label">${c.name}</div>
+            <div class="card-val">${isServing ? '#' + c.currentToken : 'Idle'}</div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      // Render history
+      const historyList = document.getElementById('history-list');
+      historyList.innerHTML = '';
+      const historyItems = stateData.history || [];
+      
+      if (historyItems.length === 0) {
+        historyList.innerHTML = `<p class="empty-state">No announcements yet.</p>`;
+      } else {
+        historyItems.slice(0, 5).forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'history-row';
+          row.innerHTML = `
+            <span class="history-token">Token ${item.token}</span>
+            <span class="history-counter">${item.counterName}</span>
+          `;
+          historyList.appendChild(row);
+        });
+      }
+    }
+
+    function handleLookupETA(event) {
+      event.preventDefault();
+      const input = document.getElementById('lookup-eta-input');
+      const resultDiv = document.getElementById('lookup-eta-result');
+      if (!input || !input.value || !resultDiv || !currentStateData) return;
+      
+      const targetToken = parseInt(input.value, 10);
+      if (isNaN(targetToken) || targetToken <= 0) {
+        resultDiv.textContent = 'Please enter a valid token number.';
+        resultDiv.style.color = '#ef4444';
+        return;
+      }
+      
+      const currentToken = currentStateData.lastTokenNumber;
+      if (targetToken <= currentToken) {
+        resultDiv.textContent = 'This token has already been called!';
+        resultDiv.style.color = '#f59e0b';
+        return;
+      }
+      
+      const avgWaitMs = currentStateData.avgWaitMs;
+      if (!avgWaitMs || avgWaitMs <= 0) {
+        resultDiv.textContent = 'Not enough data to calculate wait time yet.';
+        resultDiv.style.color = '#f59e0b';
+        return;
+      }
+      
+      const tokensAhead = targetToken - currentToken;
+      const estimatedWaitMs = tokensAhead * avgWaitMs;
+      
+      const estimatedTime = new Date(Date.now() + estimatedWaitMs);
+      const mins = Math.max(1, Math.round(estimatedWaitMs / 60000));
+      const timeStr = estimatedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      
+      resultDiv.textContent = `~${mins} min wait (around ${timeStr})`;
+      resultDiv.style.color = 'var(--color-success)';
+    }
+
+    function exitBoard() {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+      lookupCode = '';
+      document.getElementById('live-indicator').style.display = 'none';
+      document.getElementById('view-board').style.display = 'none';
+      document.getElementById('view-setup').style.display = 'block';
+      const input = document.getElementById('lookup-code');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+    }
+  </script>
+</body>
+</html>

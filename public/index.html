@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>nikQ - Real-Time Queue Token System</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+  <!-- App Wrapper -->
+  <div id="app" class="app-container">
+    
+    <!-- NAVIGATION HEADER -->
+    <header class="app-header">
+      <div class="logo-container" onclick="appController.navigateTo('landing')">
+        <span class="logo-icon">Q</span>
+        <h1 class="logo-text">nik<span>Q</span></h1>
+      </div>
+      <div class="header-right">
+        <span id="connection-status" class="status-badge disconnected">Disconnected</span>
+        <button id="home-btn" class="btn btn-secondary btn-icon" onclick="appController.navigateTo('landing')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Exit View
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      
+      <!-- ==================== LANDING PANEL ==================== -->
+      <section id="view-landing" class="view-section active">
+        <div class="landing-hero">
+          <h2 class="hero-title">Real-Time Queue Management</h2>
+          <p class="hero-subtitle">Optimize customer flow, eliminate physical lines, and display instant token announcements.</p>
+        </div>
+        
+        <div class="view-selector-grid">
+          <!-- Card 1: Admin Panel -->
+          <div class="selector-card admin-card" onclick="appController.navigateTo('admin')">
+            <div class="card-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M21 9H3" /><path d="M21 15H3" /><path d="M12 3v18" /></svg>
+            </div>
+            <h3>Institution Dashboard</h3>
+            <p>Manage counters, call next tokens, skip tickets, and control displays in real-time.</p>
+            <span class="card-badge">Operator Mode</span>
+          </div>
+
+          <!-- Card 2: TV Display Board -->
+          <div class="selector-card display-card" onclick="appController.navigateTo('display')">
+            <div class="card-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="15" x="2" y="3" rx="2" /><path d="M12 18v4" /><path d="M8 22h8" /></svg>
+            </div>
+            <h3>Public Display Screen</h3>
+            <p>Show current serving numbers on a large TV layout with airport-style sound and voice notifications.</p>
+            <span class="card-badge">TV Mode</span>
+          </div>
+
+
+          <!-- Card 4: Live Status Board -->
+          <div class="selector-card board-card" onclick="appController.navigateTo('board')">
+            <div class="card-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M3 20v-8a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v8"/><path d="M13 20v-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v8"/><path d="M3 12V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/></svg>
+            </div>
+            <h3>Live Status Board</h3>
+            <p>Watch current serving numbers in real-time on your mobile screen without registering a ticket.</p>
+            <span class="card-badge">Monitor Mode</span>
+          </div>
+
+          <!-- Card 5: Universal Lookup -->
+          <div class="selector-card board-card" onclick="appController.navigateTo('lookup')">
+            <div class="card-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <h3>Universal Queue Lookup</h3>
+            <p>Enter an institution's code to view their active serving board from anywhere.</p>
+            <span class="card-badge">Lookup Mode</span>
+          </div>
+        </div>
+
+        <div class="landing-footer">
+          <p>Connect multiple screens and devices instantly via local network.</p>
+        </div>
+      </section>
+
+      <!-- ==================== ADMINISTRATIVE VIEW ==================== -->
+      <section id="view-admin" class="view-section">
+        <div class="section-header">
+          <div>
+            <h2>Institution Control Panel</h2>
+            <p class="section-desc">Manage queues and counters in real-time. &nbsp;&bull;&nbsp; <strong>Lookup Code: <span id="admin-inst-code" style="color: var(--color-warning);">Loading...</span></strong></p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-danger" onclick="appController.confirmResetQueue()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              Reset Queue
+            </button>
+          </div>
+        </div>
+
+        <!-- Dashboard Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Last Token Called</span>
+            <span id="admin-stat-waiting" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Calls Today</span>
+            <span id="admin-stat-total" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Active Counters</span>
+            <span id="admin-stat-counters" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="admin-workspace">
+          <!-- Left: Counters Controls -->
+          <div class="admin-main-panel">
+            <h3 class="panel-title">Active Counters</h3>
+            <div id="admin-counters-grid" class="counters-control-grid">
+              <!-- Dynamically populated counter cards -->
+            </div>
+          </div>
+
+        </div>
+
+        <div style="margin-top: 1.5rem; max-width: 480px;">
+          <div class="side-card">
+            <h3>Add Counter</h3>
+            <form id="add-counter-form" onsubmit="appController.handleAddCounter(event)" style="display:flex; gap:8px; margin-top:8px;">
+              <input type="text" id="new-counter-name" placeholder="Counter Name (e.g. Counter 4)" required maxlength="20" style="flex:1;">
+              <button type="submit" class="btn btn-secondary">Add</button>
+            </form>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== PUBLIC DISPLAY VIEW ==================== -->
+      <section id="view-display" class="view-section">
+        
+        <!-- Autoplay Audio Blocker overlay -->
+        <div id="audio-optin-overlay" class="overlay-container">
+          <div class="overlay-card">
+            <span class="overlay-icon">🔊</span>
+            <h2>Initialize TV Screen</h2>
+            <p>To enable vocal announcements and alerts, please activate audio for this screen.</p>
+            <button class="btn btn-primary btn-large" onclick="appController.enableDisplayAudio()">
+              Start & Enable Audio
+            </button>
+          </div>
+        </div>
+
+        <div class="display-container">
+          <!-- Main Screen Left: Active Counters Serving Status -->
+          <div class="display-board-main">
+            <div class="display-header">
+              <span class="display-title">NOW SERVING</span>
+              <div class="display-controls">
+                <button id="display-audio-toggle" class="btn btn-secondary btn-icon" onclick="appController.toggleAudio()">
+                  <span class="icon-on">🔊 Audio On</span>
+                  <span class="icon-off" style="display: none;">🔇 Muted</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="display-counters-grid" class="display-grid">
+              <!-- Dynamically populated large display tokens -->
+            </div>
+          </div>
+
+          <!-- Main Screen Right: Recently Called History & QR Code -->
+          <div class="display-board-side">
+            <div class="history-panel">
+              <h3>Recent Calls</h3>
+              <div id="display-history-list" class="history-list">
+                <!-- Dynamically populated history list -->
+              </div>
+            </div>
+
+            <div class="qr-panel">
+              <h3>Get Virtual Ticket</h3>
+              <div class="qr-placeholder">
+                <!-- We will generate a QR code using JS canvas/API or show instructions -->
+                <div id="qrcode" class="qrcode-canvas"></div>
+              </div>
+              <p class="qr-desc">Scan QR to join the queue from your mobile device.</p>
+              <p class="qr-desc" style="margin-top: 8px; font-family: var(--font-digit); font-weight: 600; color: var(--color-primary); word-break: break-all;" id="display-url-text">http://localhost:3000</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Announcement Notification Overlay banner -->
+        <div id="announcement-banner" class="announcement-banner">
+          <div class="announcement-content">
+            <span class="announcement-token">TOKEN 00</span>
+            <span class="announcement-arrow">➔</span>
+            <span class="announcement-counter">COUNTER 00</span>
+          </div>
+        </div>
+
+        <!-- Bottom scrolling ticker -->
+        <div class="display-footer-ticker">
+          <div class="ticker-wrap">
+            <div class="ticker">
+              <span class="ticker-item">Welcome to our facility. Please have your ticket ready.</span>
+              <span class="ticker-item">Scan the QR code to keep track of your queue number on your phone.</span>
+              <span class="ticker-item">Please wait until your token is announced. Thank you for your patience.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ==================== CLIENT BOARD VIEW ==================== -->
+      <section id="view-board" class="view-section">
+        <div class="client-container" style="max-width: 500px; margin: 1.5rem auto; width: 100%;">
+          
+          <div class="client-card-view">
+            <div class="client-hero" style="margin-bottom: 20px;">
+              <span class="icon-large">📊</span>
+              <h2>Live Queue Board</h2>
+              <p>Real-time list of token numbers currently being served at each counter.</p>
+            </div>
+
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 20px; display: grid; gap: 16px;">
+              <div class="stat-card" style="text-align: center; padding: 12px 10px;">
+                <span class="stat-label" style="font-size: 0.75rem;">Active Counters</span>
+                <span id="board-stat-serving" class="stat-value" style="font-size: 1.8rem; color: var(--color-success);">0</span>
+              </div>
+              <div class="stat-card" style="text-align: center; padding: 12px 10px;">
+                <span class="stat-label" style="font-size: 0.75rem;">Last Token</span>
+                <span id="board-stat-waiting" class="stat-value" style="font-size: 1.8rem; color: var(--color-warning);">0</span>
+              </div>
+            </div>
+
+            <div class="track-ticket-box" style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px dashed var(--border-color); text-align: center;">
+              <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Predict Your Wait Time</h3>
+              <p style="margin-bottom: 0.8rem; font-size: 0.9rem; color: var(--text-secondary);">Enter your token number to estimate your wait time based on current calling speed:</p>
+              <form id="eta-form" onsubmit="appController.handleETA(event)" style="display: flex; gap: 8px; justify-content: center;">
+                <input type="number" id="eta-token-number" placeholder="Token #" min="1" required style="width: 120px; padding: 10px; background-color: var(--bg-primary); border: 1px solid var(--border-color); color: #fff; border-radius: var(--radius-sm); text-align: center; font-family: var(--font-digit); font-weight: 700;">
+                <button type="submit" class="btn btn-primary">Calculate</button>
+              </form>
+              <div id="eta-result" style="margin-top: 12px; font-weight: 600; color: var(--color-success); font-size: 1.1rem;"></div>
+            </div>
+
+            <div class="client-status-summary">
+              <h3>Counters Live Status</h3>
+              <div id="board-counters-list" class="client-counters-list">
+                <!-- Dynamically populated overview of counters -->
+              </div>
+            </div>
+
+            <div class="client-status-summary" style="margin-top: 1.8rem;">
+              <h3>Recent Call Announcements</h3>
+              <div id="board-history-list" class="history-list" style="max-height: 180px; overflow-y: auto;">
+                <!-- Dynamically populated history list -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================== UNIVERSAL QUEUE LOOKUP ==================== -->
+      <section id="view-lookup" class="view-section">
+        <div class="landing-hero" style="margin-top: 1rem;">
+          <h2 class="hero-title" style="font-size: 2.5rem;">Live Queue Lookup</h2>
+          <p class="hero-subtitle">Enter the institution's code to view their active serving board from anywhere.</p>
+        </div>
+
+        <div class="client-card-view" style="max-width: 450px; margin: 0 auto; width: 100%;">
+          <div class="client-card-header">
+            <h3>Enter Institution Code</h3>
+          </div>
+          <div class="client-card-body" style="padding: 24px; text-align: center;">
+            <form id="lookup-form" onsubmit="appController.handleLookup(event)">
+              <div style="margin-bottom: 20px;">
+                <input type="text" id="lookup-code-input" placeholder="e.g. NIKQ" required 
+                       style="width: 100%; padding: 14px 20px; background-color: var(--bg-primary); border: 2px solid var(--border-color); color: #fff; border-radius: var(--radius-md); font-size: 1.5rem; text-align: center; text-transform: uppercase; font-family: var(--font-digit); letter-spacing: 2px; font-weight: 700; transition: border-color 0.2s ease;">
+              </div>
+              <button type="submit" class="btn btn-primary btn-full btn-large">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                Connect to Board
+              </button>
+            </form>
+            <p style="margin-top: 16px; color: var(--text-muted); font-size: 0.85rem;">
+              Tip: The default institution code is <strong>NIKQ</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- This area will reveal the board once the code is entered and matched -->
+        <div id="lookup-results-panel" style="display: none; max-width: 600px; margin: 30px auto 0 auto; width: 100%;">
+          <div class="client-card-view">
+            <div class="client-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <h3 id="lookup-inst-name">nikQ Queue Status</h3>
+              <span class="status-badge connected">Live Sync</span>
+            </div>
+            
+            <div class="client-card-body" style="padding: 24px;">
+              <!-- Mini TV Board Layout for visitor -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;" id="lookup-board-grid">
+                <!-- Dynamically generated counters -->
+              </div>
+              
+              <div class="track-ticket-box" style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px dashed var(--border-color); text-align: center;">
+                <h3 style="font-size: 1.1rem; margin-bottom: 8px;">Predict Your Wait Time <span style="font-size: 0.8rem; background: var(--color-primary); color: white; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">AI / ML</span></h3>
+                <p style="margin-bottom: 0.8rem; font-size: 0.9rem; color: var(--text-secondary);">Enter your token number to estimate your wait time based on current calling speed:</p>
+                <form id="lookup-eta-form" onsubmit="appController.handleLookupETA(event)" style="display: flex; gap: 8px; justify-content: center;">
+                  <input type="number" id="lookup-eta-input" placeholder="Token #" min="1" required style="width: 120px; padding: 10px; background-color: var(--bg-primary); border: 1px solid var(--border-color); color: #fff; border-radius: var(--radius-sm); text-align: center; font-family: var(--font-digit); font-weight: 700;">
+                  <button type="submit" class="btn btn-primary">Calculate</button>
+                </form>
+                <div id="lookup-eta-result" style="margin-top: 12px; font-weight: 600; color: var(--color-success); font-size: 1.1rem;"></div>
+              </div>
+
+              <div class="client-status-summary" style="margin-top: 1.8rem;">
+                <h3>Recent Call Announcements</h3>
+                <div id="lookup-history-list" class="history-list" style="max-height: 180px; overflow-y: auto;">
+                  <!-- Dynamically generated history list -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Client JavaScript App -->
+  <script src="app.js"></script>
+</body>
+</html>
